@@ -19,7 +19,7 @@ import logging
 import os
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -113,19 +113,21 @@ def _severity_label(value):
 
 def _normalize_timestamp(value):
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00")).isoformat()
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
-        pass
+        year = datetime.now().year
+        for timestamp_format in ("%m/%d-%H:%M:%S.%f", "%m/%d-%H:%M:%S"):
+            try:
+                parsed = datetime.strptime(f"{year}/{value}", f"%Y/{timestamp_format}")
+                break
+            except ValueError:
+                continue
+        else:
+            raise ValueError(f"Unsupported timestamp format: {value!r}")
 
-    year = datetime.now().year
-    for timestamp_format in ("%m/%d-%H:%M:%S.%f", "%m/%d-%H:%M:%S"):
-        try:
-            parsed = datetime.strptime(f"{year}/{value}", f"%Y/{timestamp_format}")
-            return parsed.isoformat()
-        except ValueError:
-            continue
-
-    raise ValueError(f"Unsupported timestamp format: {value!r}")
+    if parsed.tzinfo is None:
+        parsed = parsed.astimezone()
+    return parsed.astimezone(timezone.utc).isoformat()
 
 
 def build_alert_payload(event, node_name):

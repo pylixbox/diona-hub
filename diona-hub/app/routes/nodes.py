@@ -2,7 +2,7 @@ from datetime import datetime, timezone, timedelta
 from flask import Blueprint, jsonify, current_app, request
 from flask_login import login_required
 from app.extensions import db
-from app.models import Node
+from app.models import Node, utcnow
 from app.routes.node_auth import node_api_key_required
 
 bp = Blueprint("nodes", __name__, url_prefix="/api/nodes")
@@ -60,7 +60,7 @@ def heartbeat():
         db.session.add(node)
 
     node.status = "online"
-    node.last_heartbeat = datetime.now(timezone.utc)
+    node.last_heartbeat = utcnow()
     node.ip_address = data.get("ip_address") or request.remote_addr
     if data.get("location_room"):
         node.location_room = data["location_room"]

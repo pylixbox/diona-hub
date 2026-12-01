@@ -126,7 +126,7 @@ export default function NodesView() {
         <PageHeader
           crumb="Observer nodes"
           title="Observer nodes"
-          subtitle={`${online} of ${nodes.length} sensors reporting. Each cell is one monitored network segment.`}
+          subtitle={`${online} of ${nodes.length} sensors reporting. The map shows registered observers, not verified network segments.`}
         />
       </Reveal>
 
@@ -160,7 +160,7 @@ export default function NodesView() {
             </div>
           </div>
           <p className="mt-3 text-center text-[11px] text-muted">
-            Empty cells are free segments: deploy another Raspberry Pi observer and it joins the hive automatically.
+            Empty cells are available observer slots. A registered node appears here automatically.
           </p>
         </Panel>
 
@@ -177,7 +177,7 @@ export default function NodesView() {
                 <Detail label="Alerts raised">{sel.alert_count}</Detail>
                 <Detail label="IP address">{sel.ip_address || '—'}</Detail>
                 <Detail label="Location">{sel.location_room || 'Unassigned'}</Detail>
-                <Detail label="Mode">passive / SPAN</Detail>
+                <Detail label="Capture mode">Passive (no inline blocking)</Detail>
               </dl>
 
               <section>

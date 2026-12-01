@@ -19,7 +19,7 @@ def summary():
     and MariaDB (production).
     """
     days = request.args.get("days", 7, type=int)
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
 
     by_type = (
         db.session.query(Alert.attack_type, func.count(Alert.alert_id))
@@ -94,7 +94,7 @@ def top_sources():
     """
     days = request.args.get("days", 7, type=int)
     limit = min(request.args.get("limit", 10, type=int), 50)
-    since = datetime.now(timezone.utc) - timedelta(days=days)
+    since = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
 
     rows = (
         db.session.query(Alert.source_ip, Alert.severity_level, func.count(Alert.alert_id))

@@ -1,8 +1,7 @@
-from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from app.extensions import db, bcrypt
-from app.models import User
+from app.models import User, utcnow
 
 bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -18,7 +17,7 @@ def login():
         return jsonify({"error": "invalid username or password"}), 401
 
     login_user(user)
-    user.last_login = datetime.now(timezone.utc)
+    user.last_login = utcnow()
     db.session.commit()
     return jsonify({"user_id": user.user_id, "username": user.username, "role": user.role})
 

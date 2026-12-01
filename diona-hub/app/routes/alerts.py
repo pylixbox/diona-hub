@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, request, jsonify, current_app
 from flask_login import login_required
 from app.extensions import db
-from app.models import Alert, Node
+from app.models import Alert, Node, utcnow
 from app.services import telegram
 from app.services.settings_store import get_setting
 from app.routes.node_auth import node_api_key_required
@@ -27,6 +27,21 @@ def ingest_alert():
     if missing:
         return jsonify({"error": f"missing fields: {missing}"}), 400
 
+    event_timestamp = None
+    raw_timestamp = data.get("timestamp")
+    if raw_timestamp:
+        if not isinstance(raw_timestamp, str):
+            return jsonify({"error": "timestamp must be an ISO 8601 string"}), 400
+        try:
+            event_timestamp = datetime.fromisoformat(
+                raw_timestamp.replace("Z", "+00:00")
+            )
+        except ValueError:
+            return jsonify({"error": "timestamp must be a valid ISO 8601 value"}), 400
+        if event_timestamp.tzinfo is None:
+            event_timestamp = event_timestamp.replace(tzinfo=timezone.utc)
+        event_timestamp = event_timestamp.astimezone(timezone.utc).replace(tzinfo=None)
+
     node = Node.query.filter_by(node_name=data["node_name"]).first()
     if not node:
         # Auto-register unseen nodes rather than dropping their alerts,
@@ -37,7 +52,7 @@ def ingest_alert():
         db.session.flush()
 
     node.status = "online"
-    node.last_heartbeat = datetime.now(timezone.utc)
+    node.last_heartbeat = utcnow()
 
     alert = Alert(
         node_id=node.node_id,
@@ -46,11 +61,8 @@ def ingest_alert():
         attack_type=data["attack_type"],
         severity_level=data.get("severity_level", "Medium"),
     )
-    if data.get("timestamp"):
-        try:
-            alert.timestamp = datetime.fromisoformat(data["timestamp"].replace("Z", "+00:00"))
-        except ValueError:
-            pass
+    if event_timestamp is not None:
+        alert.timestamp = event_timestamp
 
     db.session.add(alert)
     db.session.commit()

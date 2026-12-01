@@ -4,7 +4,8 @@ from app.extensions import db
 
 
 def utcnow():
-    return datetime.now(timezone.utc)
+    # Database DateTime columns are timezone-naive, so persist UTC wall time.
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(db.Model, UserMixin):
